@@ -4,7 +4,7 @@ import { el, btn, icon, menu, sheet, ask, confirm, toast, pick, offerFile, safeN
 import { Editor, newPage, paperPicker, pdfPages, indexPdf, pdfError } from './editor.js';
 import { pack, unpack, copyDoc, loadImage } from './files.js';
 
-export const COVERS = [['Ink blue', '#2a4593'], ['Brick', '#a8432f'], ['Bottle green', '#20604d'], ['Mustard', '#c48a1c'], ['Plum', '#6a3563'], ['Slate', '#475264'], ['Teal', '#1d7480'], ['Rose', '#c0607a']];
+export const COVERS = [['Ink blue', '#2a4593'], ['Brick', '#a8432f'], ['Bottle green', '#20604d'], ['Mustard', '#c48a1c'], ['Plum', '#6a3563'], ['Slate', '#475264'], ['Teal', '#1d7480'], ['Rose', '#c0607a'], ['Flame', '#cf4420']];
 const FOLDER_COLORS = ['#2b50d8', '#a8432f', '#20604d', '#c48a1c', '#6a3563', '#475264'];
 
 export class Library {
@@ -37,7 +37,7 @@ export class Library {
     });
     const old = Date.now() - (prefs.lastBackup || 0) > 7 * 864e5 && this.docs.length;
     this.side.replaceChildren(
-      el('div.brand', {}, el('span.mark', { html: '<svg viewBox="0 0 24 24"><path d="M6 20V5M6 20h11M12 14l6-9 2.500 1.600-6 9-3 1.600z"/></svg>' }), 'Likho'),
+      el('div.brand', {}, el('span.mark', { html: '<svg viewBox="0 0 24 24"><path d="M7 18.500V6l10 12.500V6"/></svg>' }), 'Notebook'),
       item('all', 'all', 'All notes', n(d => !d.trashed)), item('fav', 'star', 'Favourites', n(d => !d.trashed && d.fav)), item('trash', 'trash', 'Trash', n(d => d.trashed)),
       el('div.sh', {}, 'Folders', btn('plus', 'New folder', () => this.newFolder(null))), el('div.tree', {}, tree(null, 0)),
       el('div.foot', {}, el('p' + (old ? '.warn' : ''), {}, prefs.lastBackup ? `Last backup: ${ago(prefs.lastBackup)}` : 'Notes are only on this device. No backup yet.'), el('button.btn.wide', { type: 'button', onclick: () => this.backup() }, 'Back up everything'), this.use = el('small')));
@@ -58,7 +58,7 @@ export class Library {
     return el('div.starts', {}, card('book', 'Notebook', 'Ruled, grid, Cornell and more', () => this.newNotebook()), card('import', 'Import a PDF', 'Write on slides and textbooks', () => this.import()), card('board', 'Whiteboard', 'One endless page', () => this.newBoard()));
   }
   card(d) {
-    const col = COVERS[d.cover]?.[1] || COVERS[0][1], thumb = d.cover == null || d.kind === 'board';
+    const col = COVERS[d.cover]?.[1] || COVERS[8][1], thumb = d.cover == null || d.kind === 'board';
     const face = thumb ? el('div.face.paper', {}, d.thumb ? el('img', { src: d.thumb, alt: '', draggable: 'false' }) : el('span', { html: icon(d.kind === 'board' ? 'board' : 'paper') }))
       : el('div.face.cloth', { style: `--k:${col}` }, el('div.label', {}, el('b', {}, d.name)));
     return el('div.card' + (d.kind === 'board' ? '.wide' : ''), {},
@@ -74,7 +74,7 @@ export class Library {
   hint() {
     const ios = /iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
     if (!ios || app || this.hinted) return;
-    this.main.insertBefore(el('div.hint', {}, el('p', {}, el('b', {}, 'Add Likho to your Home Screen before you write. '), 'Tap Safari\'s Share button, then "Add to Home Screen". The Home Screen app keeps its own notes, and Safari can delete notes from a website you haven\'t opened for a week.'), btn('close', 'Hide', e => { this.hinted = true; e.currentTarget.closest('.hint').remove(); })), this.grid); this.hinted = true;
+    this.main.insertBefore(el('div.hint', {}, el('p', {}, el('b', {}, 'Add Notebook to your Home Screen before you write. '), 'Tap Safari\'s Share button, then "Add to Home Screen". The Home Screen app keeps its own notes, and Safari can delete notes from a website you haven\'t opened for a week.'), btn('close', 'Hide', e => { this.hinted = true; e.currentTarget.closest('.hint').remove(); })), this.grid); this.hinted = true;
   }
   async usage() { try { const { usage } = await navigator.storage.estimate(); if (usage > 1e5) this.use.textContent = `Using ${usage > 1e9 ? (usage / 1e9).toFixed(1) + ' GB' : Math.max(1, Math.round(usage / 1e6)) + ' MB'} on this device`; } catch { /* not supported */ } }
 
@@ -82,7 +82,7 @@ export class Library {
   sortMenu(a) { menu(a, [['updated', 'Last edited'], ['created', 'Date created'], ['name', 'Name']].map(([k, label]) => ({ icon: 'down', label, on: prefs.sort === k, do: () => { prefs.sort = k; savePrefs(); this.draw(); } }))); }
   newMenu(a) {
     menu(a, [{ icon: 'book', label: 'Notebook…', do: () => this.newNotebook() }, { icon: 'bolt', label: 'Quick note', do: () => this.quick() }, { icon: 'board', label: 'Whiteboard', do: () => this.newBoard() }, '-',
-      { icon: 'import', label: 'Import PDF, photo or .likho', do: () => this.import() }, { icon: 'folder', label: 'Folder…', do: () => this.newFolder(this.folder()?.id || null) }]);
+      { icon: 'import', label: 'Import PDF, photo or backup', do: () => this.import() }, { icon: 'folder', label: 'Folder…', do: () => this.newFolder(this.folder()?.id || null) }]);
   }
   async create(props, pages) {
     const now = Date.now(), id = uid(), d = { id, kind: 'notebook', name: 'Untitled', folder: this.folder()?.id || null, cover: 0, created: now, updated: now, fav: this.view === 'fav', trashed: 0, last: 0, thumb: null, ...props };
@@ -92,7 +92,7 @@ export class Library {
     return { d, pages };
   }
   async newNotebook() {
-    let paper = { ...prefs.paper }, cover = prefs.cover || 0, land = false;
+    let paper = { ...prefs.paper }, cover = prefs.cover ?? 8, land = false;
     const name = el('input', { type: 'text', value: 'Untitled notebook', maxlength: '120', 'aria-label': 'Name', autocomplete: 'off' });
     const cov = el('div.covers', {}, COVERS.map(([n, c], i) => el('button.cv' + (i === cover ? '.on' : ''), { type: 'button', 'aria-label': n, style: `--k:${c}`, onclick: e => { cover = i; cov.querySelector('.on')?.classList.remove('on'); e.currentTarget.classList.add('on'); } })));
     const ori = el('div.seg', {}, [[false, 'Portrait'], [true, 'Landscape']].map(([v, l]) => el('button' + (v === land ? '.on' : ''), { type: 'button', onclick: e => { land = v; ori.querySelector('.on').classList.remove('on'); e.currentTarget.classList.add('on'); } }, l)));
@@ -114,10 +114,10 @@ export class Library {
       } else if (f.type.startsWith('image/')) {
         const im = await loadImage(f), w = 794, h = Math.round(w * im.naturalHeight / im.naturalWidth), file = uid();
         const { d } = await this.create({ name, cover: null }, async id => { await db.put('files', { id: file, doc: id, blob: f, name: f.name }); return [{ ...newPage(id, { t: 'blank', c: 'white' }, { w, h }), items: [{ id: uid(), t: 'img', f: file, x: 0, y: 0, w, h }] }]; }); last = d; count++;
-      } else if (lower.endsWith('.likho') || lower.endsWith('.zip')) {
+      } else if (/\.(notebook|likho)$/.test(lower) || lower.endsWith('.zip')) {
         toast('Opening your notes…', null, null, 0); const r = await unpack(f); await this.load();
         toast(`${r.added} note${r.added === 1 ? '' : 's'} restored${r.same ? `, ${r.same} already here` : ''}`); if (files.length === 1) return;
-      } else { toast(`${f.name} can't be opened. Use a PDF, a photo or a .likho file.`, null, null, 5000); if (files.length === 1) return; }
+      } else { toast(`${f.name} can't be opened. Use a PDF, a photo or a .notebook file.`, null, null, 5000); if (files.length === 1) return; }
     } catch (e) { console.error(e); toast(/\.pdf$/i.test(f.name) ? pdfError(e) : e.message, null, null, 6000); return this.load(); }
     if (count) hideToast(); if (count === 1 && files.length === 1) this.open(last); else if (count) this.draw();
   }
@@ -135,7 +135,7 @@ export class Library {
     if (d.trashed) return menu(a, [{ icon: 'restore', label: 'Put back', do: () => { d.trashed = 0; this.put(d); } }, { icon: 'trash', label: 'Delete forever', danger: true, do: async () => { if (await confirm('Delete forever?', `"${d.name}" can't be brought back.`, 'Delete')) { await deleteDoc(d.id); this.load(); } } }]);
     menu(a, [{ icon: 'star', fill: d.fav, label: d.fav ? 'Remove from favourites' : 'Add to favourites', do: () => { d.fav = !d.fav; this.put(d); } }, { icon: 'edit', label: 'Rename…', do: async () => { const n = await ask('Rename note', d.name); if (n) { d.name = n; this.put(d); } } },
       { icon: 'move', label: 'Move to folder…', do: () => this.move(d) }, d.kind !== 'board' && { icon: 'book', label: 'Change cover…', do: () => this.cover(d) }, { icon: 'copy', label: 'Duplicate', do: async () => { await copyDoc(d); this.load(); } },
-      { icon: 'save', label: 'Export .likho', do: async () => { toast('Packing the note…', null, null, 0); const b = await pack([{ ...d, folder: null }], []); hideToast(); offerFile(b, safeName(d.name) + '.likho'); } }, '-',
+      { icon: 'save', label: 'Export .notebook', do: async () => { toast('Packing the note…', null, null, 0); const b = await pack([{ ...d, folder: null }], []); hideToast(); offerFile(b, safeName(d.name) + '.notebook'); } }, '-',
       { icon: 'trash', label: 'Move to trash', danger: true, do: () => { d.trashed = Date.now(); this.put(d); toast('Moved to trash', 'Undo', () => { d.trashed = 0; this.put(d); }); } }]);
   }
   async cover(d) {
@@ -162,7 +162,7 @@ export class Library {
   async emptyTrash() { const l = this.docs.filter(d => d.trashed); if (await confirm('Empty the trash?', `${l.length} note${l.length === 1 ? '' : 's'} will be deleted forever.`, 'Delete forever')) { for (const d of l) await deleteDoc(d.id); this.load(); } }
   async backup() {
     if (!this.docs.length) return toast('There is nothing to back up yet'); toast('Packing all your notes…', null, null, 0);
-    try { const b = await pack(this.docs, this.folders); hideToast(); if (await offerFile(b, `Likho backup ${new Date().toLocaleDateString('en-CA')}.likho`)) { prefs.lastBackup = Date.now(); savePrefs(); this.draw(); this.usage(); } }
+    try { const b = await pack(this.docs, this.folders); hideToast(); if (await offerFile(b, `Notebook backup ${new Date().toLocaleDateString('en-CA')}.notebook`)) { prefs.lastBackup = Date.now(); savePrefs(); this.draw(); this.usage(); } }
     catch (e) { console.error(e); toast('The backup could not be made: ' + e.message, null, null, 6000); }
   }
 }

@@ -228,7 +228,7 @@ export class Editor {
       const r = this.visible(i); if (!r) continue;
       const p = this.pages[i];
       g.save(); this.enter(g, i);
-      if (!p.inf) { g.save(); g.shadowColor = 'rgba(16,24,44,.22)'; g.shadowBlur = 10 * this.dpr; g.shadowOffsetY = 2 * this.dpr; g.fillStyle = '#fff'; g.fillRect(0, 0, p.w, p.h); g.restore(); }
+      if (!p.inf) { g.save(); g.shadowColor = 'rgba(70,24,12,.2)'; g.shadowBlur = 10 * this.dpr; g.shadowOffsetY = 2 * this.dpr; g.fillStyle = '#fff'; g.fillRect(0, 0, p.w, p.h); g.restore(); }
       g.beginPath(); g.rect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0); g.clip();
       const b = this.moving && this.heavy(p) && !this.hidden ? this.bitmap(p) : null;
       if (b) g.drawImage(b, 0, 0, p.w, p.h);
@@ -289,12 +289,12 @@ export class Editor {
     }
     if (a?.type === 'lasso' && a.poly.length > 1) {
       l.save(); this.enter(l, a.i); l.beginPath(); a.poly.forEach((q, k) => k ? l.lineTo(q[0], q[1]) : l.moveTo(q[0], q[1]));
-      l.lineWidth = 1.6 / this.view.z; l.strokeStyle = '#2b50d8'; l.setLineDash([6 / this.view.z, 5 / this.view.z]); l.fillStyle = 'rgba(43,80,216,.07)'; l.fill(); l.stroke(); l.restore();
+      l.lineWidth = 1.6 / this.view.z; l.strokeStyle = '#d4450f'; l.setLineDash([6 / this.view.z, 5 / this.view.z]); l.fillStyle = 'rgba(212,69,15,.08)'; l.fill(); l.stroke(); l.restore();
     }
     if (this.sel) {
       const s = this.sel, z = this.view.z; l.save(); this.enter(l, s.i);
       if (s.drag) for (const it of s.items) I.drawItem(l, I.transform(it, s.k, s.dx, s.dy, s.box.x0, s.box.y0), { ...env, live: false });
-      const b = this.selBox(); l.lineWidth = 1.5 / z; l.strokeStyle = '#2b50d8'; l.setLineDash([5 / z, 4 / z]); l.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+      const b = this.selBox(); l.lineWidth = 1.5 / z; l.strokeStyle = '#d4450f'; l.setLineDash([5 / z, 4 / z]); l.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
       l.setLineDash([]); l.fillStyle = '#fff'; l.beginPath(); l.arc(b.x1, b.y1, 8 / z, 0, 7); l.fill(); l.stroke(); l.restore();
     }
     if (this.lasers.length) {
@@ -751,7 +751,7 @@ export class Editor {
     menu(a, [{ icon: 'paper', label: this.inf ? 'Whiteboard as PDF' : 'Whole note as PDF', do: () => run('Making the PDF…', () => exportPdf(this.doc, this.pages, (n, t) => toast(`Making the PDF… ${n} of ${t}`, null, null, 0)), name + '.pdf') },
       !this.inf && this.pages.length > 1 && { icon: 'paper', label: 'This page as PDF', do: () => run('Making the PDF…', () => exportPdf(this.doc, [page]), `${name} p${this.current() + 1}.pdf`) },
       { icon: 'image', label: this.inf ? 'Whiteboard as picture' : 'This page as picture', do: () => run('Making the picture…', () => exportImage(page), this.inf ? name + '.png' : `${name} p${this.current() + 1}.png`) },
-      { icon: 'save', label: 'Editable copy (.likho)', do: () => run('Packing the note…', () => pack([{ ...this.doc, folder: null }], []), name + '.likho') }]);
+      { icon: 'save', label: 'Editable copy (.notebook)', do: () => run('Packing the note…', () => pack([{ ...this.doc, folder: null }], []), name + '.notebook') }]);
   }
   find(a) {
     const out = el('div.found'), inp = el('input', { type: 'search', placeholder: 'Typed text and PDF text', 'aria-label': 'Search in this note', oninput: () => go() });

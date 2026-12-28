@@ -43,7 +43,7 @@ export const exportImage = async page => png(await pageImage(page, 2000));
 
 export async function exportPdf(doc, pages, progress) {
   const L = await import('../vendor/pdf-lib.js'), out = await L.PDFDocument.create(), K = 72 / 96;
-  out.setTitle(doc.name); out.setCreator('Likho');
+  out.setTitle(doc.name); out.setCreator('Notebook');
   const srcs = new Map(), papers = new Map(), pics = new Map(), images = await imagesFor(pages);
   const colour = c => { const n = parseInt(c.slice(1), 16); return L.rgb((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
   const embed = async c => out.embedPng(await (await png(c)).arrayBuffer());
@@ -121,8 +121,8 @@ export async function pack(docs, folders) {
 export async function unpack(blob) {
   const Z = await import('../vendor/fflate.js');
   let z, man;
-  try { z = Z.unzipSync(new Uint8Array(await blob.arrayBuffer())); man = JSON.parse(Z.strFromU8(z['likho.json'])); } catch { throw new Error('This is not a Likho file'); }
-  if (man.app !== 'likho' || man.v !== 1) throw new Error('This file was made by a newer version of Likho');
+  try { z = Z.unzipSync(new Uint8Array(await blob.arrayBuffer())); man = JSON.parse(Z.strFromU8(z['likho.json'])); } catch { throw new Error('This is not a Notebook file'); }
+  if (man.app !== 'likho' || man.v !== 1) throw new Error('This file was made by a newer version of Notebook');
   const have = new Map((await db.all('docs')).map(d => [d.id, d])), folders = new Set((await db.all('folders')).map(f => f.id));
   await db.putAll('folders', man.folders.filter(f => !folders.has(f.id)));
   man.folders.forEach(f => folders.add(f.id));

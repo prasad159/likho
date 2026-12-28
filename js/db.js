@@ -4,7 +4,7 @@ let dbp;
 
 function open() {
   return dbp ||= new Promise((res, rej) => {
-    const r = indexedDB.open('likho', 1);
+    const r = indexedDB.open('likho', 1) /* first name of the app: changing it would hide existing notes */;
     r.onupgradeneeded = () => {
       for (const [name, idx] of Object.entries(STORES)) {
         const s = r.result.createObjectStore(name, { keyPath: 'id' });
@@ -66,11 +66,12 @@ const DEF = {
   penColors: ['#16203a', '#2b50d8', '#d3372f', '#1f7a4d', '#c2701c'],
   hlColors: ['#ffd84d', '#8ee59b', '#8fd3ff', '#ffb0c8', '#d3b8ff'],
   tapeColors: ['#f2a65a', '#8fb8de', '#a5c882', '#e3a0b4', '#b9a7d9'],
-  sort: 'updated', paper: { t: 'ruled', c: 'white' }, cover: 0, lastBackup: 0,
+  sort: 'updated', paper: { t: 'ruled', c: 'white' }, cover: 8, lastBackup: 0,
 };
 export const prefs = structuredClone(DEF);
 try {
   const saved = JSON.parse(localStorage.getItem('likho') || '{}');
   for (const k in DEF) if (k in saved) prefs[k] = (DEF[k] && typeof DEF[k] === 'object' && !Array.isArray(DEF[k])) ? { ...DEF[k], ...saved[k] } : saved[k];
+  if (!saved.themed) prefs.cover = 8; // the orange-red cover became the default
 } catch { /* start with defaults */ }
-export const savePrefs = () => { try { localStorage.setItem('likho', JSON.stringify(prefs)); } catch { /* full */ } };
+export const savePrefs = () => { try { localStorage.setItem('likho', JSON.stringify({ ...prefs, themed: 1 })); } catch { /* full */ } };
