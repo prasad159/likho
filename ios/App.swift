@@ -55,16 +55,31 @@ final class NotebookController: UIViewController {
         tap.delegate = self
         view.addInteraction(tap)
 
-        // Ask iPadOS to deliver Pencil events late in the frame and show them in the same one.
+        web.load(URLRequest(url: URL(string: "notebook://app/index.html")!))
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if updates == nil { lowDelay() }
+    }
+
+    // Asks iPadOS to deliver Pencil events late in the frame and show the ink in that same frame.
+    // If this ever closes the app, the mark left behind makes the next launch skip it.
+    private func lowDelay() {
+        let mark = "lowDelayFailed", d = UserDefaults.standard
+        let how = ProcessInfo.processInfo.environment["NB_LINK"] ?? "action"
+        guard !d.bool(forKey: mark) || ProcessInfo.processInfo.environment["NB_LINK"] != nil else { return }
+        d.set(true, forKey: mark); d.synchronize()
         let link = UIUpdateLink(view: ink)
-        link.requiresContinuousUpdates = false
+        if how != "bare" { link.addAction { _, _ in } }
+        if how == "continuous" { link.requiresContinuousUpdates = false }
         link.wantsLowLatencyEventDispatch = true
         link.wantsImmediatePresentation = true
         link.isEnabled = true
         updates = link
-
-        web.load(URLRequest(url: URL(string: "notebook://app/index.html")!))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { d.set(false, forKey: mark) }
     }
+    var lowDelayOn: Bool { updates?.isEnabled ?? false }
 
     func call(_ js: String, _ args: [String: Any] = [:], _ done: ((Any?) -> Void)? = nil) {
         web.callAsyncJavaScript(js, arguments: args, in: nil, in: .page) { r in

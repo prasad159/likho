@@ -41,7 +41,7 @@ enum SelfTest {
             r["env"] = await js("return JSON.stringify({secure:isSecureContext,mic:!!navigator.mediaDevices?.getUserMedia,rec:!!window.MediaRecorder,idb:!!window.indexedDB,native:document.documentElement.className,size:[innerWidth,innerHeight],top:getComputedStyle(document.querySelector('.side')).paddingTop})")
             _ = await js("const db=await import('./js/db.js'); const E=await import('./js/editor.js'); db.prefs.penKind='fountain'; const {d}=await likho.create({name:'Pencil test',cover:8},id=>[E.newPage(id,{t:'ruled',c:'white'})]); await likho.open(d); return 1")
             await nap(1)
-            r["on"] = c.ink.state.on; r["accept"] = [c.ink.state.accepts(CGPoint(x: 500, y: 400)), c.ink.state.accepts(CGPoint(x: 500, y: 40))]
+            r["lowDelay"] = c.lowDelayOn; r["on"] = c.ink.state.on; r["accept"] = [c.ink.state.accepts(CGPoint(x: 500, y: 400)), c.ink.state.accepts(CGPoint(x: 500, y: 40))]
             let x: CGFloat = 170
             await draw(wave(x, 240, 330, 16))
             _ = await js("(await import('./js/db.js')).prefs.penKind='brush'; likho.editor.options(); return 1"); await nap(0.2)
