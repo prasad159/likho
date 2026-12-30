@@ -8,8 +8,12 @@ permissions:
   contents: write
 jobs:
   ipad:
-    runs-on: macos-latest
-    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Unpack a new version
@@ -55,4 +59,4 @@ jobs:
       - name: Publish the result
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "ipad-${{ github.run_number }}" rel/* --title "Notebook for iPad, build ${{ github.run_number }}" --notes "Unsigned app file and test results" --prerelease
+        run: gh release create "ipad-${{ github.run_number }}${{ matrix.os == 'macos-26-intel' && '-intel' || '' }}" rel/* --title "Notebook for iPad, build ${{ github.run_number }} (${{ matrix.os }})" --notes "Unsigned app file and test results" --prerelease
