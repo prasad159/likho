@@ -1,0 +1,43 @@
+name: Build iPad app
+on:
+  push:
+    branches: [main]
+    paths: [site.zip, .github/workflows/ios.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ipad:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack a new version
+        run: if [ -f site.zip ]; then unzip -qo site.zip; fi
+      - name: Build and test
+        id: b
+        run: |
+          mkdir -p rel; exec > >(tee rel/log.txt) 2>&1
+          [ -f ios/build.sh ] || { echo "No iPad sources yet"; exit 0; }
+          xcodebuild -version
+          bash ios/build.sh device
+          (cd out/device && zip -qr ../../rel/Notebook.ipa Payload)
+          bash ios/build.sh sim
+          id=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']; c=[x for k,v in sorted(d.items()) if 'iOS' in k for x in v if 'iPad Air' in x['name']] or [x for k,v in sorted(d.items()) if 'iOS' in k for x in v if 'iPad' in x['name']]
+          print(c[-1]['udid']); print(c[-1]['name'],file=sys.stderr)")
+          xcrun simctl boot $id; xcrun simctl bootstatus $id -b >/dev/null
+          xcrun simctl install $id out/sim/Payload/Notebook.app
+          xcrun simctl launch $id com.example.notebook
+          docs=$(xcrun simctl get_app_container $id com.example.notebook data)/Documents
+          for i in $(seq 1 60); do [ -f "$docs/mid.json" ] && break; sleep 1; done
+          xcrun simctl io $id screenshot rel/live.png || true
+          for i in $(seq 1 40); do [ -f "$docs/end.json" ] && break; sleep 1; done
+          sleep 1; xcrun simctl io $id screenshot rel/done.png || true
+          cp "$docs"/*.json rel/ 2>/dev/null || echo "The self test did not finish"
+          xcrun simctl spawn $id log show --last 3m --style compact --predicate 'process == "Notebook" AND (eventMessage CONTAINS "Notebook script" OR messageType == fault)' | tail -30 || true
+      - name: Publish the result
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "ipad-${{ github.run_number }}" rel/* --title "Notebook for iPad, build ${{ github.run_number }}" --notes "Unsigned app file and test results" --prerelease
