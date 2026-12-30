@@ -1,7 +1,7 @@
 // Offline support. Raise VERSION with every release so devices fetch the new files.
-const VERSION = 'likho-2';
+const VERSION = 'likho-3';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon-180.png', 'icons/icon-512.png',
-  'js/main.js', 'js/library.js', 'js/editor.js', 'js/ink.js', 'js/ui.js', 'js/db.js', 'js/pdf.js', 'js/files.js', 'js/audio.js',
+  'js/main.js', 'js/library.js', 'js/editor.js', 'js/ink.js', 'js/ui.js', 'js/db.js', 'js/pdf.js', 'js/files.js', 'js/audio.js', 'js/native.js',
   'vendor/perfect-freehand.js', 'vendor/fflate.js', 'vendor/pdf-lib.js', 'vendor/pdfjs/pdf.js', 'vendor/pdfjs/pdf.worker.js',
   'vendor/pdfjs/wasm/openjpeg.wasm', 'vendor/pdfjs/wasm/jbig2.wasm', 'vendor/pdfjs/wasm/qcms_bg.wasm'];
 

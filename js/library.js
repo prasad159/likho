@@ -2,6 +2,7 @@
 import { db, uid, prefs, savePrefs, deleteDoc } from './db.js';
 import { el, btn, icon, menu, sheet, ask, confirm, toast, pick, offerFile, safeName, ago, hideToast } from './ui.js';
 import { Editor, newPage, paperPicker, pdfPages, indexPdf, pdfError } from './editor.js';
+import { native } from './native.js';
 import { pack, unpack, copyDoc, loadImage } from './files.js';
 
 export const COVERS = [['Ink blue', '#2a4593'], ['Brick', '#a8432f'], ['Bottle green', '#20604d'], ['Mustard', '#c48a1c'], ['Plum', '#6a3563'], ['Slate', '#475264'], ['Teal', '#1d7480'], ['Rose', '#c0607a'], ['Flame', '#cf4420']];
@@ -73,7 +74,7 @@ export class Library {
   }
   hint() {
     const ios = /iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-    if (!ios || app || this.hinted) return;
+    if (native || !ios || app || this.hinted) return;
     this.main.insertBefore(el('div.hint', {}, el('p', {}, el('b', {}, 'Add Notebook to your Home Screen before you write. '), 'Tap Safari\'s Share button, then "Add to Home Screen". The Home Screen app keeps its own notes, and Safari can delete notes from a website you haven\'t opened for a week.'), btn('close', 'Hide', e => { this.hinted = true; e.currentTarget.closest('.hint').remove(); })), this.grid); this.hinted = true;
   }
   async usage() { try { const { usage } = await navigator.storage.estimate(); if (usage > 1e5) this.use.textContent = `Using ${usage > 1e9 ? (usage / 1e9).toFixed(1) + ' GB' : Math.max(1, Math.round(usage / 1e6)) + ' MB'} on this device`; } catch { /* not supported */ } }

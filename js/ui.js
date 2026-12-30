@@ -1,4 +1,6 @@
 // Small interface helpers: elements, icons, menus, dialogs, messages.
+import { native, saveFile } from './native.js';
+
 export const $ = (s, r = document) => r.querySelector(s);
 
 export function el(tag, props = {}, ...kids) {
@@ -99,6 +101,7 @@ export function pick(accept, multiple) {
 
 // Safari only opens the share sheet from a direct tap, so a finished file is offered with a button.
 export async function offerFile(blob, name) {
+  if (native) { try { return await saveFile(blob, name); } catch (e) { toast('The file could not be saved: ' + (e.message || e), null, null, 6000); return false; } }
   const file = new File([blob], name, { type: blob.type });
   const size = blob.size > 1e6 ? (blob.size / 1e6).toFixed(1) + ' MB' : Math.ceil(blob.size / 1e3) + ' KB';
   const canShare = !!navigator.canShare?.({ files: [file] });

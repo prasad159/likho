@@ -4,6 +4,7 @@ import * as I from './ink.js';
 import { pageShot, pageRegion, closePdfs, readPdf, pdfText } from './pdf.js';
 import { el, btn, icon, menu, pop, closePop, replacePop, sheet, ask, confirm, toast, pick, offerFile, safeName, clock } from './ui.js';
 import { Audio } from './audio.js';
+import { native, sync, attach } from './native.js';
 import { exportPdf, exportImage, pack, loadImage, pageImage } from './files.js';
 
 const GAP = 24, A4 = { w: 794, h: 1123 };
@@ -55,7 +56,7 @@ export class Editor {
     this.setTool(this.tool);
     this.loop = () => { this.raf = 0; this.tick(); };
     this.draw();
-    this.audioUi(); this.histUi();
+    this.audioUi(); this.histUi(); attach(this);
   }
 
   /* ---------- interface ---------- */
@@ -135,7 +136,7 @@ export class Editor {
     if (t === 'lasso') o.push(el('span.tip', {}, 'Circle anything to move, resize or recolour it'), this.constructor.clip ? el('button.btn.small', { type: 'button', onclick: () => this.paste() }, 'Paste') : null);
     if (t === 'tape') o.push(el('span.tip', {}, 'Tap a tape to hide or show what is under it'));
     if (t === 'hand') o.push(el('span.tip', {}, 'Reading: the Pencil scrolls and nothing can be changed'));
-    this.opts.replaceChildren(...o.filter(Boolean));
+    this.opts.replaceChildren(...o.filter(Boolean)); sync();
   }
   textSize(d) { prefs.text.s = I.clamp(Math.round(prefs.text.s) + d, 8, 120); savePrefs(); this.options(); this.styleText(); }
   colourPop(a, cur, fn) {
@@ -241,6 +242,7 @@ export class Editor {
       if (this.shownPage !== n) { this.shownPage = n; this.panel.querySelector('.th.on')?.classList.remove('on'); this.panel.querySelector(`[data-i="${n}"]`)?.classList.add('on'); }
       const y = this.view.y + (this.bottom - GAP) * this.view.z + 26; this.addB.style.transform = `translate(${this.view.x}px,${y}px) translateX(-50%)`; this.addB.hidden = y > this.H + 60 || this.tool === 'hand';
     } else { this.addB.hidden = true; this.chip.textContent = Math.round(this.view.z * 100) + '%'; }
+    sync();
   }
   content(g, p, r, scale) {
     I.drawPaper(g, p, r);
@@ -341,9 +343,8 @@ export class Editor {
     }
     e.preventDefault();
     if (e.pointerType === 'pen') {
-      this.penDown = true; this.penAt = performance.now();
-      // A palm often lands a moment before the tip: undo any scroll it caused.
-      if (this.touches.size) { if (this.gest && performance.now() - this.gest.t < 500) { this.view = this.gest.view; this.moved(); } if (this.gest?.tool) this.cancelAct(); this.touches.clear(); this.gest = null; }
+      if (this.nativeTool()) return; // the iPad app draws this stroke itself
+      this.penLanded();
     } else if (e.button === 1 || (e.button === 0 && this.space)) { this.dragView = s; this.cap(e); return; } else if (e.button !== 0) return;
     this.stopGlide(); this.cap(e); this.hover = null;
     if (this.tool === 'hand') { this.dragView = s; this.dragFrom = s; return; }
@@ -369,6 +370,25 @@ export class Editor {
     if (this.act) return this.toolMove(e, s);
     if (!e.buttons && !e.target.closest('textarea,button,.selbar')) { this.hover = s; this.draw(1); }
   }
+  penLanded() {
+    this.penDown = true; this.penAt = performance.now();
+    // A palm often lands a moment before the tip: undo any scroll it caused.
+    if (this.touches.size) { if (this.gest && performance.now() - this.gest.t < 500) { this.view = this.gest.view; this.moved(); } if (this.gest?.tool) this.cancelAct(); this.touches.clear(); this.gest = null; }
+    this.stopGlide(); if (this.hover) { this.hover = null; this.draw(1); }
+  }
+  // Tools whose ink the iPad app draws natively.
+  nativeTool() { const t = this.tool; return native && (t === 'pen' || t === 'pencil' || (t === 'hl' && !prefs.hl.straight) || (t === 'shape' && !prefs.shape.dash)); }
+  nativeState() {
+    const t = this.tool, z = this.view.z, r = this.stage.getBoundingClientRect(), pages = [];
+    this.pages.forEach((p, i) => { if (p.inf) pages.push([r.left, r.top, r.width, r.height]); else if (this.visible(i)) { const q = this.toScreen(i, 0, 0); pages.push([r.left + q.x, r.top + q.y, p.w * z, p.h * z]); } });
+    return { kind: t === 'pen' ? prefs.penKind : t === 'shape' ? 'ball' : t, color: prefs[t].c, width: prefs[t].w * z, zoom: z, gamma: prefs.pressure, hold: prefs.holdShape, dark: I.isDark(this.pages[this.current()]), pages };
+  }
+  // Double-tap on the Pencil: pen to eraser and back.
+  pencilTap() {
+    if (this.act || this.edit) return; closePop();
+    this.setTool(this.tool === 'eraser' ? (this.prevTool && this.prevTool !== 'hand' ? this.prevTool : 'pen') : 'eraser');
+    toast(TOOLS.find(t => t[0] === this.tool)[1], null, null, 700);
+  }
   onUp(e, cancelled) {
     if (e.pointerType === 'touch') {
       const t = this.touches.get(e.pointerId); if (!t) return;
@@ -384,6 +404,7 @@ export class Editor {
       }
       return;
     }
+    if (e.pointerType === 'pen' && this.nativeTool()) return;
     if (e.pointerType === 'pen') { this.penDown = false; this.penAt = performance.now(); }
     if (this.dragView) { const s = this.pt(e); if (this.dragFrom && Math.hypot(s.x - this.dragFrom.x, s.y - this.dragFrom.y) < 6) this.tap(s); this.dragView = this.dragFrom = null; return; }
     if (cancelled) this.cancelAct(); else this.toolUp(e, this.pt(e));
@@ -420,7 +441,7 @@ export class Editor {
 
   // Pen width from pressure and tilt. Mouse and finger have no pressure, so speed is used instead.
   radius(e, a, x, y) {
-    let pr = e.pressure || .5; const w = prefs[a.key].w, k = a.kind;
+    let pr = e.pointerType === 'pen' ? Math.max(.03, e.pressure) : .5; const w = prefs[a.key].w, k = a.kind;
     if (k === 'ball' || k === 'hl') return w / 2;
     if (e.pointerType !== 'pen') { const n = a.p.length, d = n ? Math.hypot(x - a.p[n - 3], y - a.p[n - 2]) * this.view.z : 0; pr = I.clamp(.62 - d * .012, .28, .62); }
     pr = Math.pow(pr, 1 / prefs.pressure); a.pr = a.pr == null ? pr : lerp(a.pr, pr, .35);
@@ -456,10 +477,13 @@ export class Editor {
   armHold(a, s) {
     clearTimeout(this.holdT); a.hs = s; if (!prefs.holdShape) return;
     this.holdT = setTimeout(() => {
-      if (this.act !== a || a.shape || a.p.length < 9) return;
-      const r = I.recognise(a.p); if (!r) return;
-      this.toShape(a, r); a.sizing = { kind: r.kind, base: a.shape, x: a.lx, y: a.ly }; this.draw(1);
+      if (this.act === a) this.snap(a);
     }, 520);
+  }
+  snap(a) {
+    if (a.shape || a.p.length < 9) return false;
+    const r = I.recognise(a.p); if (!r) return false;
+    this.toShape(a, r); a.sizing = { kind: r.kind, base: a.shape, x: a.lx, y: a.ly }; this.draw(1); return true;
   }
   toShape(a, r) {
     const rad = a.w / 2, p = []; r.pts.forEach(q => p.push(q[0], q[1], rad));
@@ -683,7 +707,7 @@ export class Editor {
     }
   }
   async close() {
-    if (this.closing) return; this.closing = true;
+    if (this.closing) return; this.closing = true; attach(null);
     this.commitText(); this.clearSel(); closePop(); if (this.audio.recording) await this.audio.stop();
     this.audio.unload();
     try { const c = await pageImage(this.pages[0], 320); this.doc.thumb = c.toDataURL('image/jpeg', .72); this.metaDirty = true; } catch (e) { console.warn('Thumbnail', e); }
