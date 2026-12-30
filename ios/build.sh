@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 kind=$1; app=out/$kind/Payload/Notebook.app
 rm -rf "out/$kind"; mkdir -p "$app/web"
-extra=""; if [ "$kind" != device ]; then sdk=iphonesimulator; target=arm64-apple-ios18.0-simulator; [ "$kind" = plain ] || extra="-D SELFTEST"; else sdk=iphoneos; target=arm64-apple-ios18.0; fi
+extra=""; if [ "$kind" != device ]; then sdk=iphonesimulator; target=$(uname -m)-apple-ios18.0-simulator; [ "$kind" = plain ] || extra="-D SELFTEST"; else sdk=iphoneos; target=arm64-apple-ios18.0; fi
 xcrun --sdk $sdk swiftc -swift-version 5 -target $target -parse-as-library -O $extra ios/App.swift ios/Ink.swift ios/SelfTest.swift -o "$app/Notebook"
 cp ios/Info.plist "$app/"
 cp -R index.html manifest.webmanifest css js icons vendor "$app/web/"
