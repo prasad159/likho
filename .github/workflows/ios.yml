@@ -22,12 +22,17 @@ jobs:
           xcodebuild -version
           bash ios/build.sh device
           (cd out/device && zip -qr ../../rel/Notebook.ipa Payload)
-          bash ios/build.sh sim
+          bash ios/build.sh sim & a=$!; bash ios/build.sh plain > rel/plain.txt 2>&1 & b=$!; wait $a; wait $b
           id=$(xcrun simctl list devices available -j | python3 -c "
           import json,sys
           d=json.load(sys.stdin)['devices']; c=[x for k,v in sorted(d.items()) if 'iOS' in k for x in v if 'iPad Air' in x['name']] or [x for k,v in sorted(d.items()) if 'iOS' in k for x in v if 'iPad' in x['name']]
           print(c[-1]['udid']); print(c[-1]['name'],file=sys.stderr)")
           xcrun simctl boot $id; xcrun simctl bootstatus $id -b >/dev/null
+          alive() { xcrun simctl spawn $id launchctl list | grep -q com.example.notebook && echo "$1: running" || echo "$1: NOT RUNNING"; }
+          xcrun simctl install $id out/plain/Payload/Notebook.app
+          xcrun simctl launch $id com.example.notebook; sleep 12; alive "plain app"
+          xcrun simctl io $id screenshot rel/plain.png || true
+          xcrun simctl terminate $id com.example.notebook || true
           xcrun simctl install $id out/sim/Payload/Notebook.app
           xcrun simctl launch $id com.example.notebook
           docs=$(xcrun simctl get_app_container $id com.example.notebook data)/Documents
@@ -36,6 +41,14 @@ jobs:
           for i in $(seq 1 40); do [ -f "$docs/end.json" ] && break; sleep 1; done
           sleep 1; xcrun simctl io $id screenshot rel/done.png || true
           cp "$docs"/*.json rel/ 2>/dev/null || echo "The self test did not finish"
+          alive "test app"
+          for f in ~/Library/Logs/DiagnosticReports/Notebook*.ips; do [ -f "$f" ] && cp "$f" rel/ && python3 - "$f" <<'PY'
+          import json,sys
+          d=json.loads(open(sys.argv[1]).read().split('\n',1)[1]); print('CRASH',d.get('exception'),d.get('termination'),d.get('asi'),d.get('lastExceptionBacktrace') and 'has exception')
+          im=d['usedImages']; t=d.get('lastExceptionBacktrace') or next(x for x in d['threads'] if x.get('triggered'))['frames']
+          for f in t[:24]: print('  ',im[f['imageIndex']].get('name'),f.get('symbol'),f.get('symbolLocation'))
+          PY
+          done || true
           xcrun simctl spawn $id log show --last 3m --style compact --predicate 'process == "Notebook" AND (eventMessage CONTAINS "Notebook script" OR messageType == fault)' | tail -30 || true
       - name: Publish the result
         if: always()
