@@ -30,14 +30,14 @@ enum SelfTest {
         guard !started else { return }; started = true
         Task { @MainActor in
             var r: [String: Any] = [:]
-            func js(_ s: String) async -> Any? { await withCheckedContinuation { k in c.call(s) { k.resume(returning: $0) } } }
+            @MainActor func js(_ s: String) async -> Any? { await withCheckedContinuation { k in c.call(s) { k.resume(returning: $0) } } }
             func nap(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
-            func draw(_ p: [Sample], finish: Bool = true) async {
+            @MainActor func draw(_ p: [Sample], finish: Bool = true) async {
                 c.ink.begin(p[0]); var i = 1
                 while i < p.count { let e = min(p.count, i + 4); c.ink.move(Array(p[i..<e]), predicted: []); i = e; await nap(0.004) }
                 if finish { c.ink.end([p.last!]); await nap(0.25) }
             }
-            await nap(1.5)
+            note("start.json", ["started": true]); await nap(1.5)
             r["env"] = await js("return JSON.stringify({secure:isSecureContext,mic:!!navigator.mediaDevices?.getUserMedia,rec:!!window.MediaRecorder,idb:!!window.indexedDB,native:document.documentElement.className,size:[innerWidth,innerHeight],top:getComputedStyle(document.querySelector('.side')).paddingTop})")
             _ = await js("const db=await import('./js/db.js'); const E=await import('./js/editor.js'); db.prefs.penKind='fountain'; const {d}=await likho.create({name:'Pencil test',cover:8},id=>[E.newPage(id,{t:'ruled',c:'white'})]); await likho.open(d); return 1")
             await nap(1)
