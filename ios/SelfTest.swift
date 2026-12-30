@@ -11,7 +11,20 @@ enum SelfTest {
         try? d.write(to: docs.appendingPathComponent(name))
     }
     static func wave(_ x: CGFloat, _ y: CGFloat, _ n: Int, _ amp: CGFloat, alt: CGFloat = 1.2) -> [Sample] {
-        (0..<n).map { i in Sample(p: CGPoint(x: x + CGFloat(i) * 1.4, y: y + sin(CGFloat(i) * 0.09) * amp), force: 0.12 + 0.3 * abs(sin(CGFloat(i) * 0.05)), altitude: alt) }
+        var out: [Sample] = []
+        for i in 0..<n {
+            let t = CGFloat(i), py: CGFloat = y + sin(t * 0.09) * amp, f: CGFloat = 0.12 + 0.3 * abs(sin(t * 0.05))
+            out.append(Sample(p: CGPoint(x: x + t * 1.4, y: py), force: f, altitude: alt))
+        }
+        return out
+    }
+    static func ring(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) -> [Sample] {
+        var out: [Sample] = []
+        for i in 0..<140 {
+            let a: CGFloat = CGFloat(i) / 139 * 6.2
+            out.append(Sample(p: CGPoint(x: x + r * cos(a), y: y + r * sin(a)), force: 0.25, altitude: 1.2))
+        }
+        return out
     }
     static func run(_ c: NotebookController) {
         guard !started else { return }; started = true
@@ -39,7 +52,7 @@ enum SelfTest {
             await draw(wave(x, 302, 300, 2))
             // Hold for a shape
             _ = await js("(await import('./js/db.js')).prefs.penKind='ball'; likho.editor.setTool('pen'); return 1"); await nap(0.2)
-            let circle = (0..<140).map { i in Sample(p: CGPoint(x: 330 + 70 * cos(CGFloat(i) / 139 * 6.2), y: 510 + 68 * sin(CGFloat(i) / 139 * 6.2)), force: 0.25, altitude: 1.2) }
+            let circle = ring(330, 510, 70)
             await draw(circle, finish: false); await nap(0.9); c.ink.end([circle.last!]); await nap(0.4)
             // Fast separate strokes, like handwriting
             for k in 0..<12 { let w = wave(480 + CGFloat(k) * 16, 500, 22, 12); c.ink.begin(w[0]); c.ink.move(Array(w[1...]), predicted: []); await nap(0.02); c.ink.end([w.last!]); await nap(0.03) }
